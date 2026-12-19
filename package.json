@@ -1,0 +1,9 @@
+{
+  "name": "spindlesense",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "npm --prefix ui run build",
+    "start": "node tools/start.cjs"
+  }
+}

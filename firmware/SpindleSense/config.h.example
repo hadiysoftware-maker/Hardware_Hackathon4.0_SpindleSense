@@ -1,0 +1,53 @@
+#pragma once
+
+#define FIRMWARE_VERSION        "1.6.8"
+#define DEVICE_ID               "spindlesense-01"
+
+
+#define ENABLE_MPU6050          1
+#define ENABLE_TACH             1
+#define ENABLE_CURRENT          1
+#define ENABLE_MIC              1
+#define ENABLE_MOTOR            1
+#define ENABLE_INDICATORS       1
+
+
+
+#define WIFI_SSID ""
+#define WIFI_PASS ""
+
+
+
+
+#define USB_BINARY_MODE         0
+
+
+
+
+#define I2C_CLOCK_HZ            400000
+#define VIB_SAMPLES_PER_PACKET  100
+#define VIB_TARGET_HZ           1000.0f
+#define VIB_ACCEL_RANGE_G       4
+
+
+#define TACH_ZERO_TIMEOUT_US    1000000ULL
+
+
+#define CURR_R1_OHM             10000.0f
+#define CURR_R2_OHM             10000.0f
+#define CURR_SENS_MV_PER_A      185.0f
+
+
+#define MOTOR_PWM_FREQ_HZ       20000
+#define MOTOR_PWM_RES_BITS      10
+#define MOTOR_MAX_DUTY_PCT      85.0f
+#define MOTOR_MIN_START_DUTY    18.0f
+#define MOTOR_MAX_RPM           6000.0f
+#define MOTOR_RAMP_PCT_PER_SEC  40.0f
+#define MOTOR_PI_KP             0.012f
+#define MOTOR_PI_KI             0.025f
+
+
+#define VIB_QUEUE_LEN           8
+#define FEAT_QUEUE_LEN          8
+#define CMD_QUEUE_LEN           8

@@ -1,0 +1,15 @@
+firmware/SpindleSense/config.h
+firmware/SpindleSense/link_key.h
+data/
+.venv/
+__pycache__/
+*.pyc
+node_modules/
+ui/out/
+ui/.next/
+ui/next-env.d.ts
+*.tsbuildinfo
+*.log
+.env*
+*.eprj2
+build/

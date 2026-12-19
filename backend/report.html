@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'">
+<title>SpindleSense · Session __ID__</title>
+<style>
+__FONTS__
+*{box-sizing:border-box}body{margin:0 auto;color:#111;background:white;font:500 13px/1.5 Montserrat,Arial,sans-serif;font-variant-numeric:tabular-nums}
+main,header,.strip div{width:min(93%,1400px);margin:auto}header,.row,form,.foot{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between}
+header{padding:20px 0}b{font-size:23px;letter-spacing:-1px}svg{vertical-align:middle;margin-right:9px}.strip{background:#111;color:white;padding:11px 0}
+h1{font-size:clamp(24px,3vw,40px);letter-spacing:-.05em;margin:22px 0 0}p,small{color:#555;margin:3px 0}form{margin:20px 0;justify-content:flex-start;align-items:end}
+label,.k,th{font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:10px}
+input,select,button{display:block;border:1px solid #999;border-radius:0;background:white;color:#111;padding:9px 12px;font:600 12px Montserrat,Arial,sans-serif;min-height:37px}
+input{width:115px}input,select{margin-top:5px}button,select,tbody tr{cursor:pointer}button:hover,button.active,tr.selected{background:#111;color:white}button:disabled{color:#999;background:#eee;cursor:default}
+.grid,.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;border:1px solid #111;background:#aaa}
+.stats{grid-template-columns:repeat(4,1fr);background:#111;margin-bottom:22px}
+article{background:#fff;padding:16px 19px;min-width:0}.stats strong{font-size:clamp(18px,2vw,27px);display:block;letter-spacing:-.04em}
+h2{font-size:16px;margin:0;letter-spacing:-.03em}canvas{display:block;width:100%;height:182px;margin-top:8px}
+.wide{grid-column:1/-1}.detail{margin:24px 0 12px}#cursor{width:100%;accent-color:#111;margin:0;padding:0}
+.scroll{overflow:auto;border:1px solid #111}table{width:100%;text-align:right;white-space:nowrap;border-collapse:collapse}
+td,th{padding:10px 13px;border-bottom:1px solid #ddd}th{background:#f1f1f1}td:last-child,th:last-child{text-align:left}tbody tr:hover:not(.selected){background:#eee}
+.foot{margin:12px 0 40px}.foot span{margin-right:auto}.legend{font-size:11px}#empty{padding:16px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}article{padding:12px}header{gap:6px}form{gap:8px}}
+@media print{button,#cursor{display:none}article,tr{break-inside:avoid}}
+</style>
+<header><b><svg width="33" height="32" viewBox="0 0 34 34" stroke="currentColor" stroke-width="3"><path d="M2 13v8M7 8v18M12 3v28M17 9v16M22 3v28M27 8v18M32 13v8"/></svg>SpindleSense</b><span class="k">Hardware recording / Read only</span></header>
+<div class="strip"><div class="row"><span id="device"></span><span>Session __ID__</span></div></div>
+<main><h1>Session report</h1><p id="date"></p>
+<form id="filters"><label>Condition<select id="condition"><option value="">All conditions</option></select></label>
+<label>From · s<input type="number" min="0" step="any" id="from" placeholder="0"></label>
+<label>To · s<input type="number" min="0" step="any" id="to" placeholder="End"></label>
+<label>Min RPM<input type="number" min="0" id="min" step="any"></label>
+<label>Max RPM<input type="number" min="0" id="max" step="any"></label>
+<label>Vibration<select id="availability"><option value="">All readings</option><option value="yes">Available</option><option value="no">Missing</option></select></label>
+<button type="reset">Clear filters</button></form>
+<div class="stats"><article><span class="k">Readings</span><strong id="count"></strong></article><article><span class="k">Peak speed · rpm</span><strong id="rpm"></strong></article><article><span class="k">Peak current · A</span><strong id="amps"></strong></article><article><span class="k">Peak RMS · g</span><strong id="rms"></strong></article></div>
+<div class="grid"><article class="wide"><div class="row"><h2>Spindle speed</h2><small>rpm / elapsed seconds</small></div><canvas id="speed"></canvas></article>
+<article><div class="row"><h2>Supply current</h2><small>A / elapsed seconds</small></div><canvas id="current"></canvas></article>
+<article><div class="row"><h2>Vibration RMS</h2><small>g / elapsed seconds</small></div><canvas id="vibration"></canvas></article></div>
+<div class="row detail"><h2>Inspect a reading</h2><span id="position"></span></div>
+<input id="cursor" type="range" aria-label="Selected reading" min="0" value="0">
+<div class="grid"><article><div class="row"><h2>Vibration waveform</h2><span class="legend">X solid · Y dashed · Z dotted / g</span></div><canvas id="wave"></canvas></article>
+<article><div class="row"><h2>Frequency spectrum</h2><small>Peak g / Hz</small></div><canvas id="fft"></canvas></article></div>
+<div class="row detail"><h2>Signal log</h2><small>Select a row to inspect its waveform and spectrum</small></div>
+<div class="scroll"><table><thead><tr><th>Elapsed s</th><th>Sequence</th><th>RPM</th><th>Current A</th><th>PWM %</th><th>RMS g</th><th>Health %</th><th>Condition</th><th>Explanation</th></tr></thead><tbody id="rows"></tbody></table><div id="empty" hidden>No matching readings. Clear filters to show the session.</div></div>
+<div class="foot"><span id="range"></span><button id="prev">Previous</button><button id="next">Next</button></div>
+</main>
+<script>
+addEventListener('DOMContentLoaded',()=>{
+const $=id=>document.getElementById(id),set=(id,v)=>$(id).textContent=v,fmt=(v,n=2)=>Number.isFinite(v)?v.toFixed(n):'—';
+const all=JSON.parse($('samples').textContent);
+all.forEach((r,i)=>{if(r[9]===true)r[9]=all[i-1]?.[9]||null});
+let data=[],index=0,page=0;
+const size=20;
+set('device','__DEVICE__');
+set('date',new Date(Number('__ID__')/1e6).toLocaleString()+' · '+fmt(all.at(-1)?.[0])+' seconds · '+all.length+' readings');
+for(const state of new Set(all.map(r=>r[6])))$('condition').add(new Option(state,state));
+function draw(id,lines,x,unit,mark){
+ const canvas=$(id),w=canvas.clientWidth||500,h=182,d=Math.min(devicePixelRatio||1,2);
+ canvas.width=w*d;canvas.height=h*d;
+ const c=canvas.getContext('2d');c.scale(d,d);c.font='11px Montserrat, sans-serif';c.fillStyle='#555';
+ let lo=0,hi=0,valid=false;
+ for(const line of lines)for(const v of line)if(Number.isFinite(v)){valid=true;lo=Math.min(lo,v);hi=Math.max(hi,v)}
+ if(!valid){c.textAlign='center';c.fillText(data.length?'No measurement recorded':'No matching readings',w/2,h/2);return}
+ if(hi===lo)hi=1;
+ const first=x[0],last=unit==='ms'?100:x.at(-1),X=v=>54+(w-80)*(v-first)/(last-first||1),Y=v=>10+144*(hi-v)/(hi-lo);
+ for(let i=0;i<=4;i++){
+  const v=lo+(hi-lo)*i/4,y=Y(v),t=first+(last-first)*i/4;
+  c.strokeStyle='#ddd';c.beginPath();c.moveTo(54,y);c.lineTo(w-26,y);c.stroke();
+  c.textAlign='right';c.fillText(String(+v.toPrecision(3)),49,y+3);
+  c.textAlign='center';if(last!==first||!i)c.fillText(String(+t.toFixed(2)),X(t),173)
+ }
+ c.textAlign='right';c.fillText(unit,w,173);
+ lines.forEach((line,j)=>{
+  c.strokeStyle=['#111','#555','#999'][j];c.lineWidth=1.5;c.setLineDash([[],[6,4],[2,3]][j]);
+  c.beginPath();let gap=true;
+  line.forEach((v,i)=>{
+   if(!Number.isFinite(v)){gap=true;return}
+   if(gap||(unit==='s'&&x[i]-x[i-1]>.25)){c.moveTo(X(x[i]),Y(v));c.fillRect(X(x[i])-1,Y(v)-1,2,2)}
+   else c.lineTo(X(x[i]),Y(v));gap=false
+  });c.stroke()
+ });
+ if(mark!=null){c.setLineDash([3,3]);c.strokeStyle='#888';c.beginPath();c.moveTo(X(mark),8);c.lineTo(X(mark),155);c.stroke()}
+}
+function paint(){
+ const r=data[index],x=data.map(a=>a[0]);
+ for(const [id,k] of [['speed',2],['current',3],['vibration',5]])draw(id,[data.map(a=>a[k])],x,'s',r?.[0]);
+ const wave=r?.[8]||[],spec=r?.[9]||[];
+ draw('wave',wave,Array.from({length:100},(_,i)=>i),'ms');
+ draw('fft',[spec],spec.map((_,i)=>i),'Hz');
+ set('position',r?fmt(r[0],3)+' s · '+r[6]+' · '+fmt(r[2],0)+' rpm':'—');
+ $('cursor').value=index;
+}
+function table(){
+ const start=page*size,end=Math.min(start+size,data.length);
+ $('rows').replaceChildren();$('empty').hidden=!!data.length;
+ data.slice(start,end).forEach((r,i)=>{
+  const tr=$('rows').insertRow();tr.tabIndex=0;
+  if(start+i===index)tr.className='selected';
+  for(const v of [fmt(r[0],3),r[1],fmt(r[2],0),fmt(r[3],3),fmt(r[4],1),fmt(r[5],5),fmt(r[7],0),r[6],r[14]||""])tr.insertCell().textContent=v;
+  tr.onclick=()=>{index=start+i;paint();table()};
+  tr.onkeydown=e=>{if(e.key==='Enter')tr.click()}
+ });
+ set('range',data.length?(start+1)+'–'+end+' of '+data.length:'0 readings');
+ $('prev').disabled=page===0;$('next').disabled=end===data.length
+}
+function filter(){
+ const v=id=>$(id).value;
+ data=all.filter(r=>(!v('condition')||v('condition')===r[6])&&(!v('from')||r[0]>=+v('from'))&&(!v('to')||r[0]<=+v('to'))&&
+ (!v('min')||r[2]!=null&&r[2]>=+v('min'))&&(!v('max')||r[2]!=null&&r[2]<=+v('max'))&&(!v('availability')||!!r[8]===(v('availability')==='yes')));
+ set('count',data.length+' / '+all.length);
+ for(const [id,k,n] of [['rpm',2,0],['amps',3,3],['rms',5,5]])set(id,fmt(data.reduce((a,r)=>r[k]==null?a:a==null?r[k]:Math.max(a,r[k]),null),n));
+ index=Math.max(0,data.findIndex(r=>r[9]));page=Math.floor(index/size);
+ $('cursor').max=Math.max(0,data.length-1);$('cursor').disabled=data.length<2;paint();table()
+}
+$('cursor').oninput=()=>{index=+$('cursor').value;page=Math.floor(index/size);paint();table()};
+$('filters').oninput=filter;$('filters').onreset=()=>setTimeout(filter,0);$('filters').onsubmit=e=>e.preventDefault();
+$('prev').onclick=()=>{page--;table()};$('next').onclick=()=>{page++;table()};
+addEventListener('resize',paint);filter();document.fonts?.ready.then(paint)
+});
+</script>
+<script type="application/json" id="samples">

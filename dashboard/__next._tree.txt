@@ -1,0 +1,8 @@
+:HL["/_next/static/css/88b0502063087d95.css","style"]
+:HL["/rig.obj","fetch",{"crossOrigin":"anonymous"}]
+:HL["/rig.mtl","fetch",{"crossOrigin":"anonymous"}]
+:HL["/vendor/fonts/montserrat-500.woff2","font",{"crossOrigin":"anonymous","type":"font/woff2"}]
+:HL["/vendor/fonts/montserrat-600.woff2","font",{"crossOrigin":"anonymous","type":"font/woff2"}]
+:HL["/vendor/fonts/montserrat-700.woff2","font",{"crossOrigin":"anonymous","type":"font/woff2"}]
+1:[["children",{"s":"__PAGE__","h":160}]]
+0:{"b":"GF_ZPmZZLvVJ4pF6QDjXO","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
