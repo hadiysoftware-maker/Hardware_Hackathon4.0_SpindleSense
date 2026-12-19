@@ -18,7 +18,7 @@ button:hover:enabled,.row a[href]:hover,button[aria-pressed=true],#start:enabled
 #start:enabled:hover{background:#444}
 :disabled,.row a:not([href]){color:#888;border-color:#ddd;background-color:#f7f7f7;opacity:1;cursor:default}
 :focus-visible{outline:2px solid black;outline-offset:2px;z-index:3}
-.wrap{width:min(93%,1540px);margin:auto}
+.wrap{width:calc(100% - 24px);margin-inline:auto}
 .mast,.brand,nav,.inputs,.status,.toolbar,.tools,.viewbar,#presets,#inspection,.line,.set,.ends,.commands,.row,.row a,.orbitrow{display:flex;align-items:center}
 .mast{gap:5vw;min-height:78px}
 .brand{gap:12px;text-decoration:none;font-size:23px;font-weight:700;letter-spacing:-.06em}
